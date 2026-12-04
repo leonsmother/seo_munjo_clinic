@@ -20,13 +20,14 @@ Open http://localhost:3000. If you pulled a schema change, run `docker compose d
 | Frontend, key anonymity | Marihan | `frontend/`, key read from `PSEUDONYM_KEY` |
 | Backend | Eman | `backend/` |
 | TLS hardening, backend | Youssef | `backend/`, `devops/tls/`, `devops/deploy-settings.conf` |
-| DevOps (AWS), detection script | Ghada | `devops/`, `.github/` |
+| DevOps (AWS), detection script | Ghada | `devops/`, `.github/`, `detection/` |
 
 ## Folders
 
 ```
 backend/      Express API + Postgres schema (db/init.sql)
 frontend/     static pages served by the backend
+detection/    leak detector script (finds personal data in plain HTTP traffic)
 devops/       AWS deployment: Terraform, deploy scripts, AWS compose files, TLS starter
 .github/      GitHub Actions pipeline (deploys to AWS; manual-only for now)
 ```
