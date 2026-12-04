@@ -60,11 +60,13 @@ const users = [
     { id: 2, username: 'reception', password: 'reception1', role: 'receptionist', fullName: 'Mona Ali' }
 ];
 
-const patients = [
-    { id: 1, name: 'Jane Doe',     phone: '555-0199', email: 'jane@example.com',  nationalId: '29801011234567', dob: '1998-01-01', notes: 'Allergic to penicillin' },
-    { id: 2, name: 'Omar Hassan',  phone: '555-0142', email: 'omar@example.com',  nationalId: '29005051234568', dob: '1990-05-05', notes: 'Root canal follow-up' },
-    { id: 3, name: 'Sara Ali',     phone: '555-0177', email: 'sara@example.com',  nationalId: '30112121234569', dob: '2001-12-12', notes: 'Braces check every 4 weeks' }
-];
+// Patient records now live in Postgres (backend/db/init.sql), not in this file.
+// Leaky version returns every field; the hardened version returns only what the
+// front desk needs (no national ID, date of birth or medical notes).
+const PATIENT_FIELDS_ALL = `id, name, phone, email, national_id AS "nationalId",
+                            to_char(dob, 'YYYY-MM-DD') AS dob, notes`;
+const PATIENT_FIELDS_MIN = `id, name, phone`;
+const patientFields = () => (hardened ? PATIENT_FIELDS_MIN : PATIENT_FIELDS_ALL);
 
 // REMOVED: the in-memory "appointments" array and nextAppointmentId
 // (appointments now live in Postgres)
@@ -111,17 +113,32 @@ app.get('/api/me', requireLogin, (req, res) => {
 
 
 
-app.get('/api/patients', requireLogin, (req, res) => {
-    res.json(patients);
+app.get('/api/patients', requireLogin, async (req, res) => {
+    try {
+        const { rows } = await pool.query(`SELECT ${patientFields()} FROM patients ORDER BY id`);
+        res.json(rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error.' });
+    }
 });
 
 
-app.get('/api/patients/:id', requireLogin, (req, res) => {
-    const patient = patients.find(p => p.id === parseInt(req.params.id));
-    if (!patient) {
+app.get('/api/patients/:id', requireLogin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (Number.isNaN(id)) {
         return res.status(404).json({ error: `No patient with id ${req.params.id}` });
     }
-    res.json(patient);
+    try {
+        const { rows } = await pool.query(`SELECT ${patientFields()} FROM patients WHERE id = $1`, [id]);
+        if (!rows[0]) {
+            return res.status(404).json({ error: `No patient with id ${req.params.id}` });
+        }
+        res.json(rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error.' });
+    }
 });
 
 
