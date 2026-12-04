@@ -61,6 +61,7 @@ aws ecr get-login-password --region "$AWS_REGION" \
 echo ">> Starting containers with image tag $IMAGE_TAG"
 "${COMPOSE[@]}" pull
 "${COMPOSE[@]}" up -d --remove-orphans
+if [ "${ENABLE_TLS:-false}" = "true" ]; then "${COMPOSE[@]}" restart caddy; fi
 docker image prune -f >/dev/null
 
 echo ">> Waiting for /api/health"

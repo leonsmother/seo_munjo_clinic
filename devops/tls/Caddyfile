@@ -4,6 +4,7 @@
 # PUBLIC_IP is filled in by devops/scripts/deploy.sh.
 {
 	auto_https disable_redirects
+	default_sni {$PUBLIC_IP}
 }
 
 {$PUBLIC_IP}:443 {
