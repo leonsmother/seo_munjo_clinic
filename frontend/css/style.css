@@ -239,3 +239,23 @@ button:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
     button { transition: none; }
 }
+/* Privacy text */
+.privacy-note { margin: -8px 0 16px; font-size: 0.85rem; color: var(--ink-soft); }
+.privacy-notice { margin: 0 0 12px; font-size: 0.85rem; color: var(--ink-soft); }
+
+/* Consent checkbox (the global input rule makes inputs full width, so undo that here) */
+.consent {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-weight: 500;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    cursor: pointer;
+}
+.consent input {
+    width: auto;
+    padding: 0;
+    margin: 3px 0 0;
+    flex-shrink: 0;
+}

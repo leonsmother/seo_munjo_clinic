@@ -1,3 +1,11 @@
+// Anti-clickjacking backup: if this page is loaded inside another site's frame,
+// wipe it and stop, so nobody can be tricked into clicking our buttons.
+if (window.top !== window.self) {
+    const warning = document.createElement('p');
+    warning.textContent = 'For your safety, please open SmileCare directly in your browser.';
+    document.body.replaceChildren(warning);
+    throw new Error('Page was loaded inside a frame. Stopped.');
+}
 const API_URL = '/api/appointments';
 // The public list only reads the k-anonymous view (no names or phone numbers)
 const PUBLIC_LIST_URL = '/api/appointments/anonymized';
@@ -105,6 +113,12 @@ form.addEventListener('submit', async (e) => {
         time: document.getElementById('time').value
     };
 
+    // Second lock in case someone removes "required" from the checkbox in DevTools
+    if (!document.getElementById('consent').checked) {
+        setStatus('Please agree to how we use your details before booking.', 'error');
+        return;
+    }
+
     if (!payload.name || payload.name.length > 100) {
         setStatus('Please enter a name up to 100 characters.', 'error');
         return;
@@ -140,3 +154,13 @@ form.addEventListener('submit', async (e) => {
 
 // Initial fetch
 fetchAppointments();
+
+// Shared computer protection: never leave a patient's details in the form
+// when someone leaves the page or comes back with the Back button.
+window.addEventListener('pagehide', () => form.reset());
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+        form.reset();
+        setStatus('');
+    }
+});
