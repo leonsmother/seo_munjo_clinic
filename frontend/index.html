@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmileCare Dental Clinic</title>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -25,10 +26,10 @@
             <h2>Book Appointment</h2>
             <form id="bookingForm">
                 <label for="name">Full Name</label>
-                <input type="text" id="name" required placeholder="John Doe">
+                <input type="text" id="name" required maxlength="100" autocomplete="name" placeholder="John Doe">
 
                 <label for="phone">Phone Number</label>
-                <input type="tel" id="phone" required placeholder="555-1234">
+                <input type="tel" id="phone" required minlength="6" maxlength="20" pattern="\+?[0-9\s\-\(\)]{6,20}" autocomplete="tel" placeholder="555-1234">
 
                 <label for="service">Service</label>
                 <select id="service">
@@ -54,11 +55,12 @@
             </form>
         </section>
 
-        <!-- Appointments List -->
+        <!-- Busy times (k-anonymous, no names or phones) -->
         <section class="card card-list">
-            <h2>Upcoming Appointments</h2>
+            <h2>How busy are we?</h2>
+            <p class="privacy-note">Bookings are grouped so no one can be picked out.</p>
             <ul id="appointmentList"></ul>
-            <p id="listEmpty" class="empty" hidden>No appointments yet. Book the first one using the form.</p>
+            <p id="listEmpty" class="empty" hidden>No busy times to show yet.</p>
             <p id="listError" class="status error" role="alert" hidden>Couldn’t load appointments. Check your connection and refresh the page.</p>
         </section>
     </main>
