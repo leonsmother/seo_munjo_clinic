@@ -4,6 +4,7 @@ const bodyParser = require('body-parser');
 const session = require('express-session');
 const path = require('path');          // ADDED: for serving the frontend
 const pool = require('./db');          // ADDED: Postgres connection from db.js
+const { anonymize } = require('./kAnonymity');
 
 const app = express();
 const PORT = 3000;
@@ -173,6 +174,25 @@ app.post('/api/appointments', async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(400).json({ error: 'Could not book appointment. Check the date and time format.' });
+    }
+});
+
+// Public, k-anonymous view. Only date, time and service are read.
+// Must stay ABOVE /api/appointments/:id or Express treats "anonymized" as an id.
+app.get('/api/appointments/anonymized', async (req, res) => {
+    try {
+        const { rows } = await pool.query(`
+            SELECT to_char(appointment_date, 'YYYY-MM-DD') AS date,
+                   to_char(appointment_date, 'HH24:MI')    AS time,
+                   EXTRACT(HOUR FROM appointment_date)::int AS hour,
+                   service
+            FROM appointments
+            WHERE appointment_date >= CURRENT_DATE`);
+        res.set('Cache-Control', 'no-store');
+        res.json(anonymize(rows, 3, 2));
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error.' });
     }
 });
 
