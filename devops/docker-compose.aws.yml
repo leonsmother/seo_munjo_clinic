@@ -1,0 +1,46 @@
+# Compose file used on the EC2 instance (not for local dev).
+# deploy.sh writes devops/.env with the values below before running it.
+services:
+  web:
+    image: ${APP_IMAGE}
+    restart: unless-stopped
+    ports:
+      - "80:3000"          # plain HTTP on purpose: this is the leaky version
+      # - "443:3443"       # TLS hardening member: expose HTTPS here or add a proxy service
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: web
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    # No "ports:" here. The database is only reachable from the web container.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: db
+
+volumes:
+  postgres_data:

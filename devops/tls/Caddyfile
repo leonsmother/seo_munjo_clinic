@@ -1,0 +1,17 @@
+# TLS starter for the hardened version (owner: Youssef).
+# Caddy terminates HTTPS on 443 and forwards to the app on web:3000.
+# "tls internal" makes Caddy create its own certificate (browser shows a warning; fine for the demo).
+# PUBLIC_IP is filled in by devops/scripts/deploy.sh.
+{
+	auto_https disable_redirects
+}
+
+{$PUBLIC_IP}:443 {
+	tls internal
+	reverse_proxy web:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

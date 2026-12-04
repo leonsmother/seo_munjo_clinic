@@ -1,0 +1,38 @@
+#!/bin/bash
+# First-boot setup for the clinic EC2 instance (rendered by Terraform).
+set -euxo pipefail
+
+# 1 GB swap so npm/postgres do not run out of memory on small instances
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+dnf install -y docker git
+systemctl enable --now docker
+
+# Docker Compose v2 plugin (not packaged for Amazon Linux 2023)
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Settings that deploy.sh reads. No secrets here; those stay in SSM.
+mkdir -p /etc/clinic /opt/clinic
+cat > /etc/clinic/config.env <<CONFIG
+AWS_REGION=${region}
+ECR_REPO_URL=${ecr_repo_url}
+PARAM_PREFIX=${param_prefix}
+LOG_GROUP=${log_group}
+CONFIG
+
+if [ ! -d /opt/clinic/repo/.git ]; then
+  git clone --depth 1 --branch ${git_branch} ${git_url} /opt/clinic/repo
+fi
+git config --system --add safe.directory /opt/clinic/repo
+
+# The first deploy happens from GitHub Actions once an image exists in ECR.
+echo "clinic bootstrap finished" > /opt/clinic/BOOTSTRAP_DONE
