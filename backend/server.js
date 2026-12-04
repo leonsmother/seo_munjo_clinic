@@ -6,17 +6,29 @@ const path = require('path');          // ADDED: for serving the frontend
 const pool = require('./db');          // ADDED: Postgres connection from db.js
 
 const app = express();
+const helmet = require('helmet');   // can also go with the other requires
+const hardened = process.env.ENABLE_TLS === 'true';
 const PORT = 3000;
 
 
-app.use((req, res, next) => {
-    res.setHeader('Server', 'DentalClinic-API/1.0 (Node ' + process.version + ')');
-    res.setHeader('X-App-Version', '1.0.0-dev');
-    res.setHeader('X-Debug-Host', require('os').hostname());
-    res.setHeader('X-Backend-Framework', 'Express 4 / express-session');
-    next();
-});
-
+// app.use((req, res, next) => {
+//     res.setHeader('Server', 'DentalClinic-API/1.0 (Node ' + process.version + ')');
+//     res.setHeader('X-App-Version', '1.0.0-dev');
+//     res.setHeader('X-Debug-Host', require('os').hostname());
+//     res.setHeader('X-Backend-Framework', 'Express 4 / express-session');
+//     next();
+// });
+if (hardened) {
+    app.use(helmet());
+} else {
+    app.use((req, res, next) => {
+        res.setHeader('Server', 'DentalClinic-API/1.0 (Node ' + process.version + ')');
+        res.setHeader('X-App-Version', '1.0.0-dev');
+        res.setHeader('X-Debug-Host', require('os').hostname());
+        res.setHeader('X-Backend-Framework', 'Express 4 / express-session');
+        next();
+    });
+}
 app.use(cors({ origin: true, credentials: true }));
 app.use(bodyParser.json());
 
@@ -28,17 +40,19 @@ app.get('/', (req, res) => {
 
 
 app.use(session({
-    secret: 'clinic123',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     name: 'sessionid',
     cookie: {
-        httpOnly: false,
-        secure: false,
-        sameSite: false,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
         maxAge: 7 * 24 * 60 * 60 * 1000
     }
 }));
+
+app.set('trust proxy', 1);
 
 
 const users = [
