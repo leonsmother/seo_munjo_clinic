@@ -169,9 +169,21 @@ app.get('/api/patients/:id/appointments', requireLogin, async (req, res) => {
 });
 
 
-app.get('/api/appointments', requireLogin, async (req, res) => {
+// Leaky version: anyone can list every booking with names and phones.
+// Hardened version: visitors only see which slots are taken (no names or phones);
+// logged-in staff still get the full list.
+const SLOT_SELECT = `
+    SELECT a.id, a.service,
+           to_char(a.appointment_date, 'YYYY-MM-DD') AS date,
+           to_char(a.appointment_date, 'HH12:MI AM') AS time
+    FROM appointments a`;
+
+app.get('/api/appointments', async (req, res) => {
+    const fullList = !hardened || (req.session && req.session.user);
     try {
-        const { rows } = await pool.query(`${APPT_SELECT} ORDER BY a.appointment_date`);
+        const sql = fullList ? `${APPT_SELECT} ORDER BY a.appointment_date`
+                             : `${SLOT_SELECT} ORDER BY a.appointment_date`;
+        const { rows } = await pool.query(sql);
         res.json(rows);
     } catch (err) {
         console.error(err);

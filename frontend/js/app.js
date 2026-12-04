@@ -42,7 +42,8 @@ function renderAppointment(app) {
 
     const title = document.createElement('span');
     title.className = 'appt-title';
-    title.textContent = app.name;
+    // The hardened server hides other patients' names and phones from visitors
+    title.textContent = app.name || 'Booked slot';
 
     const service = document.createElement('span');
     service.className = 'appt-service';
@@ -50,7 +51,7 @@ function renderAppointment(app) {
 
     const meta = document.createElement('small');
     meta.className = 'appt-meta';
-    meta.textContent = `📅 ${app.date} at ${app.time} | 📞 ${app.phone}`;
+    meta.textContent = `📅 ${app.date} at ${app.time}` + (app.phone ? ` | 📞 ${app.phone}` : '');
 
     li.append(title, service, meta);
     return li;
