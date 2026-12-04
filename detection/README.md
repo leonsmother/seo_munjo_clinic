@@ -68,6 +68,10 @@ Save with `-w` as shown. The newer pcapng format isn't supported.
 
 Screenshot both summaries side by side for the report.
 
+## Measuring it
+
+`evaluate/` holds a traffic simulator and an evaluator that give precision, recall and false-positive numbers on a labelled test set. See `evaluate/README.md`.
+
 ## Limits
 
 - It reads IPv4 TCP only, which covers our setup.

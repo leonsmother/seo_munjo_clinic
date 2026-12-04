@@ -83,8 +83,17 @@ def mask(value):
 
 
 def fingerprint(value):
-    """Short one-way hash, so the same value can be counted without storing it."""
-    return hashlib.sha256(value.strip().encode("utf-8", "replace")).hexdigest()[:12]
+    """Short one-way hash of the value's bytes as they were on the wire, so the same
+    value can be counted (and matched by the evaluator) without storing it."""
+    return hashlib.sha256(value.strip().encode("latin-1", "replace")).hexdigest()[:12]
+
+
+def readable(value):
+    """Payload text is decoded byte-for-byte; turn UTF-8 (e.g. Arabic names) back into text for display."""
+    try:
+        return value.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return value
 
 
 # --------------------------------------------------------------------------
@@ -154,6 +163,8 @@ class Detector:
         if not parsed:
             return
         src, dst, sport, dport, payload = parsed
+        if src.startswith("169.254.") or dst.startswith("169.254."):
+            return  # AWS's internal metadata service, not clinic traffic
         if 443 in (sport, dport):
             if payload:
                 self.tls_packets += 1
@@ -191,7 +202,8 @@ class Detector:
 
     def report(self, ts, src, sport, dst, dport, direction, http_line, name, severity, category, value):
         fp = fingerprint(value)
-        shown = value.strip()[:120] if category in UNMASKED else mask(value)
+        text = readable(value)
+        shown = text.strip()[:120] if category in UNMASKED else mask(text)
         self.by_rule[name] += 1
         self.by_severity[severity] += 1
         when = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
