@@ -5,13 +5,13 @@
 {
 	auto_https disable_redirects
 	default_sni {$PUBLIC_IP}
-
-	servers {protocols h1 h2}
+	servers {
+		protocols h1 h2
+	}
 }
 
 {$PUBLIC_IP}:443 {
-	tls internal
-	{
+	tls internal {
 		protocols tls1.2 tls1.3
 	}
 	reverse_proxy web:3000
