@@ -64,3 +64,29 @@ resource "aws_ssm_parameter" "pseudonym_key" {
   key_id = aws_kms_key.app.arn
   value  = random_password.pseudonym.result
 }
+
+# Staff passwords for the hardened version. The app only keeps bcrypt hashes of them.
+# Read one with:  aws ssm get-parameter --region eu-central-1 --name /seo-munjo-clinic/seed_admin_password --with-decryption --query Parameter.Value --output text
+resource "random_password" "seed_admin" {
+  length  = 20
+  special = false
+}
+
+resource "random_password" "seed_reception" {
+  length  = 20
+  special = false
+}
+
+resource "aws_ssm_parameter" "seed_admin_password" {
+  name   = "${local.param_prefix}/seed_admin_password"
+  type   = "SecureString"
+  key_id = aws_kms_key.app.arn
+  value  = random_password.seed_admin.result
+}
+
+resource "aws_ssm_parameter" "seed_reception_password" {
+  name   = "${local.param_prefix}/seed_reception_password"
+  type   = "SecureString"
+  key_id = aws_kms_key.app.arn
+  value  = random_password.seed_reception.result
+}

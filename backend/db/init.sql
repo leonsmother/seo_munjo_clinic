@@ -32,3 +32,16 @@ INSERT INTO patients (name, phone, email, national_id, dob, notes) VALUES
     ('Omar Hassan', '555-0142', 'omar@example.com', '29005051234568', '1990-05-05', 'Root canal follow-up'),
     ('Sara Ali',    '555-0177', 'sara@example.com', '30112121234569', '2001-12-12', 'Braces check every 4 weeks')
 ON CONFLICT (national_id) DO NOTHING;
+
+-- When the patient agreed to how their details are used (set by the booking form).
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS consent_at TIMESTAMP;
+
+-- Who looked at which patient, and when (accountability).
+CREATE TABLE IF NOT EXISTS patient_access_log (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    role VARCHAR(30),
+    patient_id INT,
+    action VARCHAR(20) NOT NULL,
+    accessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

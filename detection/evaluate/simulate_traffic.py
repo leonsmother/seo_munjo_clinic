@@ -49,7 +49,7 @@ FIRST = ["Ahmed", "Mona", "Youssef", "Nour", "Karim", "Salma", "Omar", "Laila", 
          "Mostafa", "Hana", "Tarek", "Yasmin", "Amr", "Dina", "Khaled", "Rana", "Ziad", "Mariam"]
 LAST = ["Hassan", "Farouk", "Mostafa", "Saeed", "Abdelrahman", "Nabil", "Kamal", "Ibrahim", "Fathy", "Samir"]
 ARABIC = ["أحمد علي", "منى حسن", "يوسف كمال", "نور إبراهيم", "سلمى سمير"]
-SERVICES = ["Cleaning", "Checkup & X-Ray", "Filling", "Root canal", "Whitening", "Braces check", "Extraction"]
+SERVICES = ["Teeth Cleaning", "Tooth Extraction", "Root Canal", "Checkup & X-Ray"]
 
 
 def fp(value):
@@ -180,6 +180,10 @@ def main():
                     help="do not send X-Forwarded-Proto: https (see README)")
     ap.add_argument("--keep", action="store_true", help="do not delete the test appointments afterwards")
     ap.add_argument("--delay", type=float, default=0.15, help="seconds between requests (default 0.15)")
+    ap.add_argument("--admin-password", default="admin123",
+                    help="admin password (hardened mode uses the one in Parameter Store)")
+    ap.add_argument("--reception-password", default="reception1",
+                    help="reception password (hardened mode uses the one in Parameter Store)")
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
@@ -195,11 +199,11 @@ def main():
         c.call("GET", path); pause()
 
     # 2. Staff logins (password goes in, and the app echoes it back)
-    for user, pw in [("admin", "admin123"), ("reception", "reception1")]:
+    for user, pw in [("admin", args.admin_password), ("reception", args.reception_password)]:
         c.cookie = None
         c.call("POST", "/api/login", {"username": user, "password": pw}); pause()
     c.cookie = None
-    status, _ = c.call("POST", "/api/login", {"username": "admin", "password": "admin123"}); pause()
+    status, _ = c.call("POST", "/api/login", {"username": "admin", "password": args.admin_password}); pause()
     if not c.cookie:
         print("  note: no session cookie received; logged-in requests will return 401 (see README).")
     c.call("GET", "/api/me"); pause()
@@ -214,7 +218,8 @@ def main():
         phone = egy_phone(rng, used_phones)
         body = {"name": name, "phone": phone, "service": rng.choice(SERVICES),
                 "date": str(today + datetime.timedelta(days=rng.randint(1, 60))),
-                "time": "%02d:%s" % (rng.randint(9, 17), rng.choice(["00", "30"]))}
+                "time": "%02d:%s" % (rng.randint(10, 19), rng.choice(["00", "30"])),
+                "consent": True}
         extra = []
         r = rng.random()
         if r < 0.15:      # hard negative: looks like a national ID, is a booking reference

@@ -110,7 +110,8 @@ form.addEventListener('submit', async (e) => {
         phone: document.getElementById('phone').value.trim(),
         service: document.getElementById('service').value,
         date: document.getElementById('date').value,
-        time: document.getElementById('time').value
+        time: document.getElementById('time').value,
+        consent: document.getElementById('consent').checked
     };
 
     // Second lock in case someone removes "required" from the checkbox in DevTools

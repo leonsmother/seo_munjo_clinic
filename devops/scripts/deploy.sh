@@ -36,6 +36,8 @@ DB_NAME="$(get_param db_name)"
 DB_PASSWORD="$(get_param db_password)"
 SESSION_SECRET="$(get_param session_secret)"
 PSEUDONYM_KEY="$(get_param pseudonym_key)"
+SEED_ADMIN_PASSWORD="$(get_param seed_admin_password)"
+SEED_RECEPTION_PASSWORD="$(get_param seed_reception_password)"
 
 # .env is only readable by root and never leaves the instance
 umask 077
@@ -51,6 +53,9 @@ DB_NAME=${DB_NAME}
 SESSION_SECRET=${SESSION_SECRET}
 PSEUDONYM_KEY=${PSEUDONYM_KEY}
 PUBLIC_IP=${PUBLIC_IP}
+ALLOWED_ORIGINS=https://${PUBLIC_IP},http://localhost:3000
+SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD}
+SEED_RECEPTION_PASSWORD=${SEED_RECEPTION_PASSWORD}
 ENABLE_TLS=${ENABLE_TLS:-false}
 ENV
 
