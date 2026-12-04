@@ -76,3 +76,8 @@ variable "db_name" {
   type    = string
   default = "dental_clinic"
 }
+variable "github_oidc_subject" {
+  description = "Exact OIDC sub GitHub sends when it uses the ID format. Empty = classic format."
+  type        = string
+  default     = ""
+}
