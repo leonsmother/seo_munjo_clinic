@@ -1,0 +1,90 @@
+name: Build and deploy to AWS
+
+on:
+  # Automatic deploys are OFF until the AWS account exists.
+  # To switch them on, put this back above workflow_dispatch:
+  #   push:
+  #     branches: [main]
+  #     paths-ignore:
+  #       - "**.md"
+  #       - "devops/terraform/**"
+  workflow_dispatch:
+
+# id-token lets the job ask GitHub for an OIDC token to log in to AWS
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+  EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to AWS (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        run: |
+          docker build -f devops/Dockerfile \
+            -t "$ECR_REPOSITORY_URL:$GITHUB_SHA" \
+            -t "$ECR_REPOSITORY_URL:latest" .
+          docker push --all-tags "$ECR_REPOSITORY_URL"
+
+      - name: Deploy on EC2 through SSM Run Command
+        run: |
+          PARAMS=$(jq -n --arg sha "$GITHUB_SHA" --arg branch "$GITHUB_REF_NAME" '{
+            commands: [
+              "set -e",
+              "cd /opt/clinic/repo",
+              "git fetch --depth 1 origin \($branch)",
+              "git reset --hard FETCH_HEAD",
+              "bash devops/scripts/deploy.sh \($sha)"
+            ]
+          }')
+
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${GITHUB_SHA::7}" \
+            --parameters "$PARAMS" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $CMD_ID"
+
+          STATUS=Pending
+          for _ in $(seq 1 60); do
+            sleep 5
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" \
+              --instance-id "$EC2_INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
+          done
+
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text || true
+
+          echo "Final status: $STATUS"
+          [ "$STATUS" = "Success" ]
+
+      - name: Show image scan findings
+        if: always()
+        continue-on-error: true
+        run: |
+          REPO_NAME="${ECR_REPOSITORY_URL#*/}"
+          aws ecr wait image-scan-complete --repository-name "$REPO_NAME" --image-id imageTag="$GITHUB_SHA" || true
+          aws ecr describe-image-scan-findings --repository-name "$REPO_NAME" \
+            --image-id imageTag="$GITHUB_SHA" --query imageScanFindings.findingSeverityCounts

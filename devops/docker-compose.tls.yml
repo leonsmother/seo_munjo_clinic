@@ -1,0 +1,24 @@
+# Added on top of docker-compose.aws.yml when ENABLE_TLS=true in devops/deploy-settings.conf.
+# Port 80 keeps serving the leaky HTTP version so the before/after demo still works.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP}
+    volumes:
+      - ./tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: caddy
+
+volumes:
+  caddy_data:

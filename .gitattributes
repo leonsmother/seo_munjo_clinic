@@ -1,0 +1,7 @@
+# Scripts and configs run on Linux servers: keep Linux line endings
+*.sh     text eol=lf
+*.tftpl  text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.tf     text eol=lf
+Caddyfile text eol=lf
