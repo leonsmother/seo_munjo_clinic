@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmileCare Dental Clinic</title>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+    <meta name="referrer" content="no-referrer">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -23,12 +24,12 @@
         <!-- Booking Form -->
         <section class="card" id="book">
             <h2>Book Appointment</h2>
-            <form id="bookingForm">
+            <form id="bookingForm" autocomplete="off">
                 <label for="name">Full Name</label>
-                <input type="text" id="name" required placeholder="John Doe">
+                <input type="text" id="name" required maxlength="100" autocomplete="off" placeholder="John Doe">
 
                 <label for="phone">Phone Number</label>
-                <input type="tel" id="phone" required placeholder="555-1234">
+                <input type="tel" id="phone" required minlength="6" maxlength="20" pattern="\+?[0-9\s\-\(\)]{6,20}" autocomplete="off" placeholder="555-1234">
 
                 <label for="service">Service</label>
                 <select id="service">
@@ -49,16 +50,25 @@
                     </div>
                 </div>
 
+                <!-- Privacy notice + consent (transparency, purpose limitation, consent) -->
+                <p class="privacy-notice">We only ask for your name and phone number so we can call you to confirm your visit. We don't share them with anyone outside the clinic.</p>
+
+                <label class="consent">
+                    <input type="checkbox" id="consent" required>
+                    <span>I agree that SmileCare can use my name and phone number to contact me about this appointment.</span>
+                </label>
+
                 <button type="submit" id="submitBtn">Submit Request</button>
                 <p id="formStatus" class="status" role="status" aria-live="polite"></p>
             </form>
         </section>
 
-        <!-- Appointments List -->
+        <!-- Busy times (k-anonymous, no names or phones) -->
         <section class="card card-list">
-            <h2>Upcoming Appointments</h2>
+            <h2>How busy are we?</h2>
+            <p class="privacy-note">Bookings are grouped so no one can be picked out.</p>
             <ul id="appointmentList"></ul>
-            <p id="listEmpty" class="empty" hidden>No appointments yet. Book the first one using the form.</p>
+            <p id="listEmpty" class="empty" hidden>No busy times to show yet.</p>
             <p id="listError" class="status error" role="alert" hidden>Couldn’t load appointments. Check your connection and refresh the page.</p>
         </section>
     </main>

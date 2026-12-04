@@ -1,4 +1,14 @@
+// Anti-clickjacking backup: if this page is loaded inside another site's frame,
+// wipe it and stop, so nobody can be tricked into clicking our buttons.
+if (window.top !== window.self) {
+    const warning = document.createElement('p');
+    warning.textContent = 'For your safety, please open SmileCare directly in your browser.';
+    document.body.replaceChildren(warning);
+    throw new Error('Page was loaded inside a frame. Stopped.');
+}
 const API_URL = '/api/appointments';
+// The public list only reads the k-anonymous view (no names or phone numbers)
+const PUBLIC_LIST_URL = '/api/appointments/anonymized';
 
 const form = document.getElementById('bookingForm');
 const list = document.getElementById('appointmentList');
@@ -36,41 +46,54 @@ function setStatus(message, type) {
     formStatus.className = 'status' + (type ? ' ' + type : '');
 }
 
-// Build the list item with textContent so user input is never parsed as HTML
-function renderAppointment(app) {
+// Turn the grouped date into words, depending on how much the server had to generalize
+function describeWhen(group, generalization) {
+    const fmt = (s, opts) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, opts);
+    let when;
+    if (generalization.startsWith('week')) {
+        when = 'Week of ' + fmt(group.when, { weekday: 'short', day: 'numeric', month: 'short' });
+    } else if (generalization === 'month') {
+        when = fmt(group.when + '-01', { month: 'long', year: 'numeric' });
+    } else if (generalization.startsWith('exact')) {
+        when = group.when;
+    } else {
+        when = fmt(group.when, { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    return group.period ? `${when} · ${group.period}` : when;
+}
+
+// Built with textContent so nothing from the server is ever parsed as HTML
+function renderGroup(group, generalization) {
     const li = document.createElement('li');
 
     const title = document.createElement('span');
     title.className = 'appt-title';
-    // The hardened server hides other patients' names and phones from visitors
-    title.textContent = app.name || 'Booked slot';
+    title.textContent = describeWhen(group, generalization);
 
-    const service = document.createElement('span');
-    service.className = 'appt-service';
-    service.textContent = ' - ' + app.service;
+    const count = document.createElement('span');
+    count.className = 'appt-service';
+    count.textContent = ` - ${group.count} bookings`;
 
     const meta = document.createElement('small');
     meta.className = 'appt-meta';
-    meta.textContent = `📅 ${app.date} at ${app.time}` + (app.phone ? ` | 📞 ${app.phone}` : '');
+    meta.textContent = group.services
+        ? Object.entries(group.services).map(([s, n]) => `${s} ×${n}`).join(', ')
+        : 'Services hidden to protect privacy';
 
-    li.append(title, service, meta);
+    li.append(title, count, meta);
     return li;
 }
 
-// Load existing appointments
+// Load the k-anonymous summary of upcoming bookings
 async function fetchAppointments() {
     try {
-        const res = await fetch(API_URL);
+        const res = await fetch(PUBLIC_LIST_URL, { credentials: 'omit', cache: 'no-store' });
         if (!res.ok) throw new Error('Bad response: ' + res.status);
         const data = await res.json();
 
-        // Earliest first
-        data.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+        list.replaceChildren(...data.classes.map(g => renderGroup(g, data.generalization)));
 
-        list.innerHTML = '';
-        data.forEach(app => list.appendChild(renderAppointment(app)));
-
-        emptyMsg.hidden = data.length > 0;
+        emptyMsg.hidden = data.classes.length > 0;
         listError.hidden = true;
     } catch (err) {
         console.error(err);
@@ -90,7 +113,13 @@ form.addEventListener('submit', async (e) => {
         time: document.getElementById('time').value
     };
 
-        if (!payload.name || payload.name.length > 100) {
+    // Second lock in case someone removes "required" from the checkbox in DevTools
+    if (!document.getElementById('consent').checked) {
+        setStatus('Please agree to how we use your details before booking.', 'error');
+        return;
+    }
+
+    if (!payload.name || payload.name.length > 100) {
         setStatus('Please enter a name up to 100 characters.', 'error');
         return;
     }
@@ -126,3 +155,12 @@ form.addEventListener('submit', async (e) => {
 // Initial fetch
 fetchAppointments();
 
+// Shared computer protection: never leave a patient's details in the form
+// when someone leaves the page or comes back with the Back button.
+window.addEventListener('pagehide', () => form.reset());
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+        form.reset();
+        setStatus('');
+    }
+});
