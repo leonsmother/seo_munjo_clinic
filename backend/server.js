@@ -29,7 +29,10 @@ if (hardened) {
         next();
     });
 }
-app.use(cors({ origin: true, credentials: true }));
+
+app.use(cors({
+  origin: [`https://63.187.201.165`, 'http://localhost:3000'],
+  credentials: true}));
 app.use(bodyParser.json());
 
 // ADDED: serve the frontend (public/ is mounted into the container by docker-compose)
@@ -149,7 +152,7 @@ app.get('/api/patients/:id/appointments', requireLogin, async (req, res) => {
 });
 
 
-app.get('/api/appointments', async (req, res) => {
+app.get('/api/appointments', requireLogin, async (req, res) => {
     try {
         const { rows } = await pool.query(`${APPT_SELECT} ORDER BY a.appointment_date`);
         res.json(rows);
@@ -216,11 +219,13 @@ app.delete('/api/appointments/:id', requireLogin, async (req, res) => {
     }
 });
 
-
 app.use((err, req, res, next) => {
+    console.error(err);
+    if (hardened) {
+        return res.status(500).json({ error: 'Internal server error.' });
+    }
     res.status(500).json({ error: err.message, stack: err.stack });
 });
-
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'Server is running and healthy' });
